@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 156" role="img" aria-label="MSES-26 Standard Release 2026">
+  <title>MSES-26</title>
+  <rect x="2" y="2" width="756" height="152" fill="#f4f4f5" stroke="#52525b" stroke-width="2"/>
+  <line x1="2" y1="112" x2="758" y2="112" stroke="#a1a1aa" stroke-width="1"/>
+  <!-- Approved geometric briefcase emblem (no biological imagery) -->
+  <g transform="translate(52, 34)" fill="none" stroke="#3f3f46" stroke-width="3">
+    <rect x="0" y="16" width="66" height="46" fill="#d4d4d8"/>
+    <path d="M21 16 V6 H45 V16"/>
+    <line x1="0" y1="36" x2="66" y2="36"/>
+    <rect x="28" y="32" width="10" height="8" fill="#52525b"/>
+  </g>
+  <text x="148" y="76" font-family="Helvetica, Arial, Liberation Sans, sans-serif" font-size="64" font-weight="700" letter-spacing="4" fill="#27272a">MSES-26</text>
+  <text x="150" y="99" font-family="Helvetica, Arial, Liberation Sans, sans-serif" font-size="14" font-weight="400" letter-spacing="2.2" fill="#52525b">IT IS A PROGRAMMING LANGUAGE.</text>
+  <text x="380" y="139" text-anchor="middle" font-family="Courier New, monospace" font-size="12" letter-spacing="1.5" fill="#52525b">DOCUMENT REF: MSES-26-STD-REV0  |  STATUS: PRE-ALPHA  |  DISTRIBUTION: UNRESTRICTED (MIT)</text>
+</svg>

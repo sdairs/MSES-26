@@ -314,11 +314,12 @@ pub fn is_dot_segment(seg: str) -> bool {
 pub fn manifest_data_file(path: str) -> bool {
     let start = if path.starts_with("./") { pkg_rel_prefix_start(path, 2) } else { 0 }
     let norm = path[start..path.len()]
-    norm == "package.blood" || norm == "workspace.blood" || norm.ends_with("/package.blood")
+    norm == "package.mse" || norm == "workspace.mse" || norm.ends_with("/package.mse")
+        || norm == "package.blood" || norm == "workspace.blood" || norm.ends_with("/package.blood")
 }
 
-priv const PKG_MANIFEST_ALIAS_MSG: str = "manifests must use the .blood extension (rename to package.blood)"
-priv const WS_MANIFEST_ALIAS_MSG: str = "manifests must use the .blood extension (rename to workspace.blood)"
+priv const PKG_MANIFEST_ALIAS_MSG: str = "manifests must use the .mse extension (rename to package.mse)"
+priv const WS_MANIFEST_ALIAS_MSG: str = "manifests must use the .mse extension (rename to workspace.mse)"
 
 @derive(Copy, Eq)
 priv enum ManifestAliasScope {
@@ -462,22 +463,42 @@ priv fn pkg_has_manifest_entry(mut disk: Disk, path: str) -> bool needs { std.os
 /// probe fails.
 pub fn pkg_root_has_manifest(mut disk: Disk, root: str) -> bool needs { std.os.Libc } {
     let clean = pkg_clean(root)
-    pkg_has_manifest_entry(mut disk, join_root_rel(clean, "package.blood"))
+    pkg_has_manifest_entry(mut disk, join_root_rel(clean, "package.mse"))
+        || pkg_has_manifest_entry(mut disk, join_root_rel(clean, "workspace.mse"))
+        || pkg_has_manifest_entry(mut disk, join_root_rel(clean, "package.blood"))
         || pkg_has_manifest_entry(mut disk, join_root_rel(clean, "workspace.blood"))
 }
 
-/// Select the root manifest path in `root`, preferring `workspace.blood` over `package.blood` and
-/// skipping absent paths and directories literally bearing either name (via
-/// [[pkg_has_root_manifest]]). Symlinks and special files stay selected so callers refuse them.
+/// Select the root manifest path in `root`, preferring `workspace.*` over `package.*` and
+/// `.mse` over legacy `.blood`, skipping absent paths and directories literally bearing either
+/// name (via [[pkg_has_root_manifest]]). Symlinks and special files stay selected so callers refuse them.
 pub fn pkg_root_manifest_path(mut disk: Disk, root: str) -> Option<str> needs { std.os.Libc } fails { WorkspaceFault } {
     let clean = pkg_clean(root)
-    for leaf in ["workspace.blood", "package.blood"] {
+    for leaf in ["workspace.mse", "workspace.blood", "package.mse", "package.blood"] {
         let path = join_root_rel(clean, leaf)
         if pkg_has_root_manifest(mut disk, path)? {
             return .Some(path)
         }
     }
     .None
+}
+
+/// Select the package manifest path in `dir`, preferring `package.mse` and falling back to `package.blood`.
+priv fn pkg_manifest_leaf_in(mut disk: Disk, dir: str) -> str needs { std.os.Libc } {
+    if pkg_has_manifest_entry(mut disk, join_root_rel(dir, "package.mse")) {
+        "package.mse"
+    } else {
+        "package.blood"
+    }
+}
+
+/// Select the workspace manifest path in `dir`, preferring `workspace.mse` and falling back to `workspace.blood`.
+priv fn ws_manifest_leaf_in(mut disk: Disk, dir: str) -> str needs { std.os.Libc } {
+    if pkg_has_manifest_entry(mut disk, join_root_rel(dir, "workspace.mse")) {
+        "workspace.mse"
+    } else {
+        "workspace.blood"
+    }
 }
 
 /// Whether checkout-root `path` holds a manifest entry (regular file, symlink, or special file;
@@ -1252,13 +1273,15 @@ pub fn pkg_root_above(
     let .Some(folded) = pkg_walk_start_in(mode, dir) else { return Option<str>.None }
     let at: str = folded
     loop {
-        if pkg_has_workspace_manifest(mut disk, pkg_join_manifest(at, "workspace.blood", mode)) {
+        if pkg_has_workspace_manifest(mut disk, pkg_join_manifest(at, "workspace.mse", mode))
+            || pkg_has_workspace_manifest(mut disk, pkg_join_manifest(at, "workspace.blood", mode)) {
             if pkg == "" || pkg_workspace_owns_pkg(mut disk, at, pkg) {
                 return Option<str>.Some(at.clone())
             }
             return Option<str>.Some(pkg.clone())
         }
-        if pkg == "" && pkg_has_manifest_entry(mut disk, pkg_join_manifest(at, "package.blood", mode)) { pkg = at.clone() }
+        if pkg == "" && (pkg_has_manifest_entry(mut disk, pkg_join_manifest(at, "package.mse", mode))
+            || pkg_has_manifest_entry(mut disk, pkg_join_manifest(at, "package.blood", mode))) { pkg = at.clone() }
         if boundary is .GitRepo && pkg_has_git_root(mut disk, at, mode) { break }
         let .Some(up) = pkg_walk_parent_in(mode, at, depth) else { break }
         at = up
@@ -1338,10 +1361,12 @@ priv fn pkg_enclosing_package_in(mut disk: Disk, mode: PkgWalkMode, dir: str, de
     let .Some(start) = pkg_walk_start_in(mode, dir) else { return EnclosingPkg.None }
     let at: str = start
     loop {
-        if pkg_has_manifest_entry(mut disk, pkg_join_manifest(at, "package.blood", mode)) {
+        if pkg_has_manifest_entry(mut disk, pkg_join_manifest(at, "package.mse", mode))
+            || pkg_has_manifest_entry(mut disk, pkg_join_manifest(at, "package.blood", mode)) {
             return EnclosingPkg.Package { dir: at }
         }
-        if pkg_has_workspace_manifest(mut disk, pkg_join_manifest(at, "workspace.blood", mode)) {
+        if pkg_has_workspace_manifest(mut disk, pkg_join_manifest(at, "workspace.mse", mode))
+            || pkg_has_workspace_manifest(mut disk, pkg_join_manifest(at, "workspace.blood", mode)) {
             return EnclosingPkg.WorkspaceOnly { dir: at }
         }
         if pkg_has_git_root(mut disk, at, mode) {
@@ -1900,9 +1925,10 @@ priv fn pkg_walk_names(
                 .None => fail .Unreadable { path: cur_path }
             }
         }
-        let ws_rel = if cur == "" { "workspace.blood" } else { "$cur/workspace.blood" }
+        let ws_leaf = if names.contains("workspace.mse") { "workspace.mse" } else { "workspace.blood" }
+        let ws_rel = if cur == "" { ws_leaf } else { "$cur/$ws_leaf" }
         let cur_is_ws = if cur != "" || walk_root is .ExternalTree {
-            names.contains("workspace.blood") && pkg_is_regular_workspace_manifest(mut disk, join_root_rel(root, ws_rel))
+            (names.contains("workspace.mse") || names.contains("workspace.blood")) && pkg_is_regular_workspace_manifest(mut disk, join_root_rel(root, ws_rel))
         } else {
             false
         }
@@ -1932,7 +1958,7 @@ priv fn pkg_walk_names(
                 .None => (),
             }
             if blood.host.ends_with_blood_source_ext(nm) {
-                if (walk_root is .Checkout && manifest_data_file(child)) || nm == "package.blood" { continue }
+                if (walk_root is .Checkout && manifest_data_file(child)) || nm == "package.mse" || nm == "package.blood" { continue }
                 match held {
                     .Some(kind) => if !(kind is std.sys.FileKind.File) { fail pkg_walk_fault(child, kind) },
                     .None => (),
@@ -1943,7 +1969,7 @@ priv fn pkg_walk_names(
                 if pkg_is_ws_alias_leaf(nm) && ((walk_root is .Checkout && cur == "") || pkg_is_regular_workspace_manifest(mut disk, join_root_rel(root, child))) {
                     fail .Malformed { path: child, at: WS_MANIFEST_ALIAS_MSG.clone() }
                 }
-                if nm == "workspace.blood" && cur_is_ws { continue }
+                if (nm == "workspace.mse" || nm == "workspace.blood") && cur_is_ws { continue }
                 out.push(child)
             } else {
                 let descend: bool = match held {
@@ -2152,25 +2178,23 @@ priv fn pkg_invalid_rel_reason(path: str) -> Option<str> {
 /// (`C:`). Checked after `manifest_files` so `unloaded` and excluded paths are skipped, matching
 /// [[pkg_unnameable_kept]].
 priv fn pkg_check_selected_paths(files: Vec<ManifestFile>) fails { WorkspaceFault } {
-    let has_alias = false
+    let has_non_primary = false
     for f in files {
         if pkg_invalid_rel_reason(f.path) is .Some(at) {
             fail WorkspaceFault.Malformed { path: f.path.clone(), at }
         }
-        if f.path.ends_with(blood.host.BLOOD_SOURCE_EXT_ALIAS) { has_alias = true }
+        if !f.path.ends_with(blood.host.BLOOD_SOURCE_EXT) { has_non_primary = true }
     }
-    if !has_alias { return }
+    if !has_non_primary { return }
     let stems: std.BTreeMap<str, str> = std.BTreeMap.new()
     for f in files {
         if blood.host.strip_blood_source_ext(f.path) is .Some(stem) {
             let key = stem.to_owned()
             if stems.get_view(key) is .Some(prev) {
                 if prev != f.path {
-                    let primary = "${key}${blood.host.BLOOD_SOURCE_EXT}"
-                    let alias = "${key}${blood.host.BLOOD_SOURCE_EXT_ALIAS}"
                     fail WorkspaceFault.Malformed {
                         path: f.path.clone(),
-                        at: "duplicate source file: both '${primary}' and '${alias}' exist; keep one",
+                        at: "duplicate source file: both '${prev}' and '${f.path}' exist; keep one",
                     }
                 }
             } else {

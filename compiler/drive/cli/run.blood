@@ -16,7 +16,7 @@ priv const RUN_STD_IDENTITY_DOMAIN: str = "blood.run.std.v1"
 /// (paired with `std.os.temp_dir`'s random suffix) to keep nested paths under Windows `MAX_PATH`.
 priv const RUN_STAGE_PREFIX_HEX_LEN: u64 = 16
 /// Fixed relative filename used inside the ephemeral staged workspace for a standalone script.
-priv const RUN_SCRIPT_STAGED_FILE: str = "main.blood"
+priv const RUN_SCRIPT_STAGED_FILE: str = "main.mse"
 /// Default namespace inherited by standalone scripts without a leading `namespace` header.
 priv const RUN_SCRIPT_DEFAULT_NS: str = "script"
 /// Maximum standalone script file size read into memory (16 MiB).
@@ -1746,7 +1746,7 @@ priv fn run_script_with(
     let stage_err: Option<blood.diag.Rendered> = provide { std.sys.SystemFs } {
         try {
             std.sys.Fs.make_dir_all(stage.ws_dir)?
-            std.sys.Fs.write(blood.drive_core.path_join_sep(stage.ws_dir, "package.blood"), std.bytes.of_str(manifest))?
+            std.sys.Fs.write(blood.drive_core.path_join_sep(stage.ws_dir, "package.mse"), std.bytes.of_str(manifest))?
             std.sys.Fs.write(blood.drive_core.path_join_sep(stage.ws_dir, RUN_SCRIPT_STAGED_FILE), file_bytes)?
             Option<blood.diag.Rendered>.None
         } catch {

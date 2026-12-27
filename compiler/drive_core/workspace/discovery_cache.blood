@@ -284,7 +284,7 @@ priv fn probe_listing(mut disk: Disk, clean: str, rel: str) -> Option<ProbeListi
         bytes.push(kind)
         if kind == PROBE_KIND_DIR { dirs.push(nm.clone()) }
         if kind == PROBE_KIND_FILE {
-            if nm == "workspace.blood" { has_ws = true }
+            if nm == "workspace.mse" || nm == "workspace.blood" { has_ws = true }
             else if pkg_is_ws_alias_leaf(nm) { has_ws_alias = true }
         }
     }
@@ -691,7 +691,7 @@ priv fn probe_capture(mut disk: Disk, clean: str, program: PkgProgram, manifest:
     if !probe_walk_dirs(mut walk, program.wildcard_dirs) { return .Some([]) }
     let _ = walk.insert("")
     let wanted = Set.new<str>()
-    for name in ["workspace.blood", "package.blood", "package.lock"] { let _ = wanted.insert_str_view(name) }
+    for name in ["workspace.mse", "workspace.blood", "package.mse", "package.blood", "package.lock"] { let _ = wanted.insert_str_view(name) }
     let ext_root_set = Set.new<str>()
     let pkg_names = Vec.with_capacity<str>(program.pkgs.len())
     for p in program.pkgs {
@@ -705,6 +705,7 @@ priv fn probe_capture(mut disk: Disk, clean: str, program: PkgProgram, manifest:
     for dir in program.member_dirs {
         if pkg_at_root(dir) { continue }
         if pkg_member_cache(dir) || !probe_add_walk_dir(mut walk, dir) { return .Some([]) }
+        let _ = wanted.insert(probe_join(dir, "package.mse"))
         let _ = wanted.insert(probe_join(dir, "package.blood"))
     }
     let ext_opt: Option<ProbeExternal> = if ext_root_set.len() > 0 {
@@ -717,11 +718,15 @@ priv fn probe_capture(mut disk: Disk, clean: str, program: PkgProgram, manifest:
     let candidates = Set.new<str>()
     for rel in blood.sorted<str>(walk.items_view()) {
         let .Some(got) = probe_dir(mut disk, clean, rel, cutoff) else { return .Some([]) }
-        if got.has_ws { let _ = wanted.insert(probe_join(rel, "workspace.blood")) }
+        if got.has_ws {
+            let _ = wanted.insert(probe_join(rel, "workspace.mse"))
+            let _ = wanted.insert(probe_join(rel, "workspace.blood"))
+        }
         if got.has_ws_alias { let _ = wanted.insert(probe_join(rel, pkg_manifest_alias_leaf("workspace"))) }
         if program.wildcard_dirs.contains(rel) {
             for child in got.kids {
                 let candidate = probe_join(rel, child)
+                let _ = wanted.insert(probe_join(candidate, "package.mse"))
                 let _ = wanted.insert(probe_join(candidate, "package.blood"))
                 if !walk.contains(candidate) { let _ = candidates.insert(move candidate) }
             }
@@ -852,13 +857,13 @@ priv fn probe_evidence_ok(ev: ProbeEvidence) -> bool {
             let _ = present_files.insert_str_view(m.path)
         }
     }
-    for name in ["workspace.blood", "package.blood", "package.lock"] {
+    for name in ["workspace.mse", "workspace.blood", "package.mse", "package.blood", "package.lock"] {
         if !required.contains(name) { return false }
     }
     if ev.pkg_names.len() != ev.pkgs.len() { return false }
     for dir in ev.member_dirs {
         if pkg_at_root(dir) { continue }
-        if pkg_member_cache(dir) || !held.contains(dir) || !required.contains(probe_join(dir, "package.blood")) { return false }
+        if pkg_member_cache(dir) || !held.contains(dir) || (!required.contains(probe_join(dir, "package.mse")) && !required.contains(probe_join(dir, "package.blood"))) { return false }
     }
     let local_count: u64 = 0u64
     let seen_ext_roots = Set.new<str>()
@@ -879,7 +884,7 @@ priv fn probe_evidence_ok(ev: ProbeEvidence) -> bool {
     if ev.member_dirs.len() != local_count || seen_ext_roots.len() != ev.ext_roots.len() { return false }
     for i in 0..ev.nested_manifests.len() {
         let cur = ev.nested_manifests[i]
-        if !probe_rel_ok(cur) || !cur.ends_with("/workspace.blood") { return false }
+        if !probe_rel_ok(cur) || (!cur.ends_with("/workspace.mse") && !cur.ends_with("/workspace.blood")) { return false }
         if i > 0 && !(std.text.cmp(ev.nested_manifests[i - 1], cur) is .Less) { return false }
         if pkg_external_dir(cur) {
             if !ext_file_set.contains(cur) { return false }

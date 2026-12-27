@@ -550,12 +550,12 @@ priv struct VersionSpec {
 priv fn render_version_doc(spec: VersionSpec, w: u64) -> Vec<StyledLine> {
     let out: Vec<StyledLine> = []
     let title = StyledLine.empty()
-    title.push("blood", Style.bold_of(.Txt))
+    title.push("MSES-26", Style.bold_of(.Txt))
     title.push(" ${clean_inline(spec.version)}", Style.of(.Mut))
     out.push(crop_line(title, w))
     out.push(scalpel_mark_rule(w))
     push_version_row(mut out, "compiler", spec.compiler, w)
-    push_version_row(mut out, "store", spec.store, w)
+    push_version_row(mut out, "ledger", spec.store, w)
     push_version_row(mut out, "host", spec.host, w)
     out
 }

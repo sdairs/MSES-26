@@ -225,10 +225,12 @@ priv fn query_v2_load_member_hint(mut disk: blood.drive_core.Disk, dir: str, lau
         if k == "" { return Option<str>.None }
         k
     }
-    if !qv2_has_regular_manifest(disk, qv2_manifest_path(disk, target_key, "package.blood")) {
+    if !qv2_has_regular_manifest(disk, qv2_manifest_path(disk, target_key, "package.mse"))
+        && !qv2_has_regular_manifest(disk, qv2_manifest_path(disk, target_key, "package.blood")) {
         return Option<str>.None
     }
-    if blood.drive_core.pkg_has_workspace_manifest(mut disk, qv2_manifest_path(disk, target_key, "workspace.blood")) {
+    if blood.drive_core.pkg_has_workspace_manifest(mut disk, qv2_manifest_path(disk, target_key, "workspace.mse"))
+        || blood.drive_core.pkg_has_workspace_manifest(mut disk, qv2_manifest_path(disk, target_key, "workspace.blood")) {
         return Option<str>.None
     }
     let .Some(ws_root) = blood.drive_core.pkg_root_above(mut disk, target_key) else { return Option<str>.None }
@@ -256,7 +258,9 @@ priv fn query_v2_load_member_hint(mut disk: blood.drive_core.Disk, dir: str, lau
         if seg == "" || seg == "." || seg == ".." { return Option<str>.None }
     }
     let ws = try {
-        blood.drive_core.pkg_read_workspace(mut disk, qv2_manifest_path(disk, ws_norm, "workspace.blood"))?
+        let ws_mse = qv2_manifest_path(disk, ws_norm, "workspace.mse")
+        let ws_path = if qv2_has_regular_manifest(disk, ws_mse) { ws_mse } else { qv2_manifest_path(disk, ws_norm, "workspace.blood") }
+        blood.drive_core.pkg_read_workspace(mut disk, ws_path)?
     } catch {
         blood.drive_core.WorkspaceFault.Missing { .. } => return Option<str>.None
         blood.drive_core.WorkspaceFault.Unreadable { .. } => return Option<str>.None

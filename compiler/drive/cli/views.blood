@@ -444,8 +444,8 @@ priv fn new_file_meta(relative: str) -> (u64, str) {
     match relative {
         "main.blood" => (0, "a greeting and its test")
         "lib.blood" => (1, "library entry and test")
-        "workspace.blood" => (2, "workspace manifest")
-        "package.blood" => (3, "package manifest")
+        "workspace.mse" | "workspace.blood" => (2, "workspace manifest")
+        "package.mse" | "package.blood" => (3, "package manifest")
         "AGENTS.md" => (4, "notes for coding agents")
         ".gitignore" => (5, "")
         ".gitattributes" => (6, "")

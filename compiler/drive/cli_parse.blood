@@ -3,7 +3,7 @@
 /// argv into a `CliInvocation` whose `Command` carries only the operands valid for its verb.
 namespace blood.drive;
 
-pub const DRIVE_CLI_NAME: str = "blood"
+pub const DRIVE_CLI_NAME: str = "mses"
 
 pub const DRIVE_DEFAULT_DB: str = ".blood/store-main"
 
@@ -1220,18 +1220,18 @@ pub struct EverydayVerb {
 }
 
 pub const EVERYDAY_VERBS: [EverydayVerb; 12] = [
-    EverydayVerb { verb: "new", blurb: "create a package, library, or workspace (--lib, --workspace)" },
-    EverydayVerb { verb: "check", blurb: "typecheck & ownership" },
-    EverydayVerb { verb: "test", blurb: "run tests (-k, --list, --release, --guard, --asan/--tsan/--ubsan, --seed, --fuzz, --replay)" },
-    EverydayVerb { verb: "build", blurb: "compile binary, shared lib, wasm, or IR (-o, --dev, --opt, --lto, --pgo, --asan/--tsan/--ubsan)" },
-    EverydayVerb { verb: "run", blurb: "build and run an entry or .blood script (--release, -- ARGS...)" },
-    EverydayVerb { verb: "lint", blurb: "soundness, style & dead-code lints (--fix)" },
-    EverydayVerb { verb: "map", blurb: "workspace tree, module deps & outline (many PATH|GLOB)" },
-    EverydayVerb { verb: "show", blurb: "inspect symbols in one call: source, --sig, --callers" },
-    EverydayVerb { verb: "profile", blurb: "1-screen runtime + compiler performance diagnosis" },
-    EverydayVerb { verb: "bench", blurb: "statistical benchmark harness & regression gate" },
-    EverydayVerb { verb: "pkg", blurb: "manage dependencies (add, remove, update, lock, fetch, why, info, search)" },
-    EverydayVerb { verb: "toolchain", blurb: "manage compiler versions (install, list, default, use)" },
+    EverydayVerb { verb: "new", blurb: "provision a package, library, or workspace (--lib, --workspace)" },
+    EverydayVerb { verb: "check", blurb: "execute static type and ownership compliance review" },
+    EverydayVerb { verb: "test", blurb: "verify behavioral assertions (-k, --list, --release, --guard, --asan/--tsan/--ubsan, --seed, --fuzz, --replay)" },
+    EverydayVerb { verb: "build", blurb: "produce compiled deliverable, shared artifact, wasm, or IR (-o, --dev, --opt, --lto, --pgo, --asan/--tsan/--ubsan)" },
+    EverydayVerb { verb: "run", blurb: "compile and execute an entry point or .mse script (--release, -- ARGS...)" },
+    EverydayVerb { verb: "lint", blurb: "perform soundness, style, and surplus-code audit (--fix)" },
+    EverydayVerb { verb: "map", blurb: "display workspace hierarchy, module dependencies, and outline" },
+    EverydayVerb { verb: "show", blurb: "retrieve symbol records, --sig, or --callers" },
+    EverydayVerb { verb: "profile", blurb: "generate runtime and compilation-duration summary" },
+    EverydayVerb { verb: "bench", blurb: "conduct repeatable throughput measurement and variance review" },
+    EverydayVerb { verb: "pkg", blurb: "administer external dependencies (add, remove, update, lock, fetch, why, info, search)" },
+    EverydayVerb { verb: "toolchain", blurb: "select approved compiler release revision (install, list, default, use)" },
 ]
 
 /// One `--help-all` section: its title and the verbs it prints, in order. Every `VERB_SPECS` verb
@@ -1291,36 +1291,36 @@ priv fn help_column(s: str, width: u64) -> str {
     out
 }
 
-pub const HELP_USAGE: str = "usage: blood [options] <verb> [args]\n"
+pub const HELP_USAGE: str = "usage: mses [options] <verb> [args]\n"
 
 /// The power verbs `--help` points at without printing a line each; `--help-all` has every
 /// synopsis. Every word must be a real verb (`verb_spec`), so the footer never advertises a
 /// command the parser refuses.
 pub const HELP_MORE_VERBS: str = "rewrite load cache update daemon lsp guide"
 
-/// `blood --help`: the everyday verbs, the common global flags, and where the rest live.
+/// `mses --help`: the everyday verbs, the common global flags, and where the rest live.
 pub fn cli_usage() -> str {
     let out = HELP_USAGE
     for ev in EVERYDAY_VERBS { out.push("  ${help_column(ev.verb, 11)}${ev.blurb}\n") }
     out.push("\n")
     out.push("flags: --db DIR · --store-branch NAME · --json · --color WHEN · --no-color · --frozen · --self-profile · -V\n")
-    out.push("more:  blood <verb> -h · blood --help-all ($HELP_MORE_VERBS)\n")
-    out.push("New to Blood? Run `blood guide` (language/CLI), `blood guide std` (stdlib cheat sheet), or `blood guide list` (all topics).\n")
+    out.push("more:  mses <verb> -h · mses --help-all ($HELP_MORE_VERBS)\n")
+    out.push("MSES-26: IT IS A PROGRAMMING LANGUAGE. Consult `mses guide`, `mses guide std`, or `mses guide list`.\n")
     out
 }
 
-/// `blood --help-all`: every verb, grouped by task, one synopsis line each.
+/// `mses --help-all`: every verb, grouped by task, one synopsis line each.
 pub fn cli_help_all() -> str {
     let out = HELP_USAGE
     for g in HELP_GROUPS {
         out.push("\n${g.title}\n")
         for sp in help_group_verbs(g) {
-            if sp.args_help == "" { out.push("  blood ${sp.verb}\n") } else { out.push("  blood ${help_column(sp.verb, 16)}${sp.args_help}\n") }
+            if sp.args_help == "" { out.push("  mses ${sp.verb}\n") } else { out.push("  mses ${help_column(sp.verb, 16)}${sp.args_help}\n") }
         }
     }
     let globals = std.text.join(global_flag_helps(GlobalFlagScope {}), ", ")
     out.push("\nGlobal flags: $globals\n")
-    out.push("Run 'blood --help' for the everyday verbs.\n")
+    out.push("Run 'mses --help' for the standard operational verb listing.\n")
     out
 }
 

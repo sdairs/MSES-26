@@ -1179,17 +1179,19 @@ priv fn cli_disk_is_regular_file(disk: blood.drive_core.Disk, path: str) -> bool
 /// holding a regular (non-symlink) `package.blood` under `base_dir`, matching workspace
 /// discovery's own rules.
 priv fn cli_is_workspace_member_dir(mut disk: blood.drive_core.Disk, base_dir: str, rel: str) -> bool needs { std.os.Libc } {
-    let ws_path = cli_manifest_display_path(base_dir, "workspace.blood")
+    let ws_mse = cli_manifest_display_path(base_dir, "workspace.mse")
+    let ws_path = if qv2_has_regular_manifest(disk, ws_mse) { ws_mse } else { cli_manifest_display_path(base_dir, "workspace.blood") }
     let .Ok(ws) = try blood.drive_core.pkg_read_workspace(mut disk, ws_path) else { return false }
     let key = qv2_path_key(rel)
     if key == "" || key == "." || key.contains("/") || !blood.drive_core.pkg_workspace_member_covers(ws.members, key) { return false }
     let member_dir = cli_manifest_display_path(base_dir, key)
-    let mf_path = cli_manifest_display_path(member_dir, "package.blood")
-    if !disk.is_system() { return qv2_mem_has_file(disk, mf_path) }
+    let mf_mse = cli_manifest_display_path(member_dir, "package.mse")
+    let mf_blood = cli_manifest_display_path(member_dir, "package.blood")
+    if !disk.is_system() { return qv2_mem_has_file(disk, mf_mse) || qv2_mem_has_file(disk, mf_blood) }
     let is_real_dir = provide { std.sys.SystemFs } {
         (try std.sys.Fs.lstat(member_dir)).ok() is .Some(st) && st.kind is .Dir
     }
-    is_real_dir && qv2_has_regular_manifest(disk, mf_path)
+    is_real_dir && (qv2_has_regular_manifest(disk, mf_mse) || qv2_has_regular_manifest(disk, mf_blood))
 }
 
 /// Normalize an explicit `-o` output path for `blood build`. For a Windows COFF executable link
@@ -1233,11 +1235,16 @@ priv fn cli_resolve_build_cmd(mut disk: blood.drive_core.Disk, cmd: Command, lau
     } else {
         match blood.drive_core.pkg_enclosing_package(mut disk, launch_dir) {
             blood.drive_core.EnclosingPkg.Package { dir } => {
-                let mf_path = cli_manifest_display_path(dir, "package.blood")
+                let mf_mse = cli_manifest_display_path(dir, "package.mse")
+                let mf_path = if qv2_has_regular_manifest(disk, mf_mse) || (!disk.is_system() && qv2_mem_has_file(disk, mf_mse)) {
+                    mf_mse
+                } else {
+                    cli_manifest_display_path(dir, "package.blood")
+                }
                 let mf_res: Result<blood.drive_core.PackageManifest, str> = try {
                     Result<blood.drive_core.PackageManifest, str>.Ok { value: blood.drive_core.pkg_read_package(mut disk, mf_path)? }
                 } catch {
-                    blood.drive_core.WorkspaceFault.Missing { path } => Result<blood.drive_core.PackageManifest, str>.Err { error: "no package.blood found at $path; pass an entry (`blood $verb <entry>`) or add `entry: \"<name>.main\"` to package.blood" }
+                    blood.drive_core.WorkspaceFault.Missing { path } => Result<blood.drive_core.PackageManifest, str>.Err { error: "no package.mse found at $path; pass an entry (`mses $verb <entry>`) or add `entry: \"<name>.main\"` to package.mse" }
                     blood.drive_core.WorkspaceFault.Unreadable { path } => Result<blood.drive_core.PackageManifest, str>.Err { error: "cannot read $path" }
                     blood.drive_core.WorkspaceFault.Malformed { path, at } => Result<blood.drive_core.PackageManifest, str>.Err { error: "$path: $at" }
                 }
@@ -1254,16 +1261,17 @@ priv fn cli_resolve_build_cmd(mut disk: blood.drive_core.Disk, cmd: Command, lau
                         name
                     } else {
                         let pkg_name = if name != "" { name } else { "app" }
-                        return Result<Command, str>.Err { error: "$mf_path has no `entry:` field; pass an entry (`blood $verb <entry>`) or add `entry: \"$pkg_name.main\"` to $mf_path" }
+                        return Result<Command, str>.Err { error: "$mf_path has no `entry:` field; pass an entry (`mses $verb <entry>`) or add `entry: \"$pkg_name.main\"` to $mf_path" }
                     }
                 }
             }
             blood.drive_core.EnclosingPkg.WorkspaceOnly { dir } => {
-                let ws_path = cli_manifest_display_path(dir, "workspace.blood")
-                return Result<Command, str>.Err { error: "$ws_path is a workspace root without a package.blood; run `blood $verb` inside a member package or pass an entry (`blood $verb <entry>`)" }
+                let ws_mse = cli_manifest_display_path(dir, "workspace.mse")
+                let ws_path = if qv2_has_regular_manifest(disk, ws_mse) { ws_mse } else { cli_manifest_display_path(dir, "workspace.blood") }
+                return Result<Command, str>.Err { error: "$ws_path is a workspace root without a package.mse; run `mses $verb` inside a member package or pass an entry (`mses $verb <entry>`)" }
             }
             blood.drive_core.EnclosingPkg.None => {
-                return Result<Command, str>.Err { error: "no package.blood found; pass an entry (`blood $verb <entry>`) or add `entry: \"<name>.main\"` to package.blood" }
+                return Result<Command, str>.Err { error: "no package.mse found; pass an entry (`mses $verb <entry>`) or add `entry: \"<name>.main\"` to package.mse" }
             }
         }
     }

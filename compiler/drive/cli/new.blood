@@ -146,16 +146,16 @@ pub fn new_workspace_blood() -> str {
 /// semicolon-free `namespace` header (shared with `new_main_blood`), pure `pub fn` greeting
 /// (no `Stdio`, no `main`), and one passing `test` block.
 pub fn new_lib_blood(pkg: str) -> str {
-    "namespace $pkg\n\npub fn greet() -> str {\n    \"hello from $pkg\\n\"\n}\n\ntest \"greets\" {\n    assert greet() == \"hello from $pkg\\n\"\n}\n"
+    "namespace $pkg\n\npub fn greet() -> str {\n    \"Good morning from $pkg. This process executed as scheduled.\\n\"\n}\n\ntest \"greets\" {\n    assert greet() == \"Good morning from $pkg. This process executed as scheduled.\\n\"\n}\n"
 }
 
-/// Generated `main.blood` content (strictly UTF-8, LF): canonical semicolon-free `namespace`
+/// Generated `main.mse` content (strictly UTF-8, LF): canonical semicolon-free `namespace`
 /// header (shared with `new_lib_blood`), minimal idiomatic package with an
 /// auto-wired `Stdio` greeting (`main` declares `needs`/`fails` directly, no `provide` or `run`)
 /// and one passing `test` block. Every public item says `pub`, and the package declares no
 /// `caps`/`test_caps` ceremony.
 pub fn new_main_blood(pkg: str) -> str {
-    "namespace $pkg\n\npub fn greet() -> str {\n    \"hello from $pkg\\n\"\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    std.sys.Stdio.write_out(greet())?\n}\n\ntest \"greets\" {\n    assert greet() == \"hello from $pkg\\n\"\n}\n"
+    "namespace $pkg\n\npub fn greet() -> str {\n    \"Good morning from $pkg. This process executed as scheduled.\\n\"\n}\n\npub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {\n    std.sys.Stdio.write_out(greet())?\n}\n\ntest \"greets\" {\n    assert greet() == \"Good morning from $pkg. This process executed as scheduled.\\n\"\n}\n"
 }
 
 /// Generated `.gitignore` content (strictly UTF-8, LF).
@@ -180,12 +180,12 @@ pub fn new_gitattributes() -> str {
 
 /// Generated `AGENTS.md` content (strictly UTF-8, LF): 3-line workflow pointer for coding agents.
 pub fn new_agents_md() -> str {
-    "This is a Blood package (`package.blood` + `.blood` files).\nRun `blood guide` for syntax/laws, `blood guide std` for typed stdlib signatures, and `blood guide list` for all topics.\nRun `blood check` and `blood test` after edits (both auto-sync disk).\n"
+    "This is an MSES-26 package (`package.mse` + `.mse` files).\nRun `mses guide` for the specification, `mses guide std` for standard library signatures, and `mses guide list` for all topics.\nRun `mses check` and `mses test` after modifications.\n"
 }
 
 /// Generated `AGENTS.md` content for a workspace (strictly UTF-8, LF): 3-line workflow pointer.
 pub fn new_workspace_agents_md() -> str {
-    "This is a Blood workspace (`workspace.blood` lists member packages).\nRun `blood guide` for syntax/laws, `blood guide std` for typed stdlib signatures, and `blood guide list` for all topics.\nRun `blood check` and `blood test` after edits (both auto-sync disk).\n"
+    "This is an MSES-26 workspace (`workspace.mse` lists member packages).\nRun `mses guide` for the specification, `mses guide std` for standard library signatures, and `mses guide list` for all topics.\nRun `mses check` and `mses test` after modifications.\n"
 }
 
 /// Strict bare-word byte allowlist for shell-safe unquoted paths:
@@ -249,16 +249,16 @@ priv fn new_step_rows(path: str, kind: NewKind, flavor: std.path.PathFlavor) -> 
     }
     match kind {
         .Bin => {
-            steps.push(blood.diag.NewStepRow { text: "blood check" })
-            steps.push(blood.diag.NewStepRow { text: "blood test" })
-            steps.push(blood.diag.NewStepRow { text: "blood run", note: "says hello" })
+            steps.push(blood.diag.NewStepRow { text: "mses check" })
+            steps.push(blood.diag.NewStepRow { text: "mses test" })
+            steps.push(blood.diag.NewStepRow { text: "mses run", note: "executes greeting" })
         }
         .Lib => {
-            steps.push(blood.diag.NewStepRow { text: "blood check" })
-            steps.push(blood.diag.NewStepRow { text: "blood test" })
+            steps.push(blood.diag.NewStepRow { text: "mses check" })
+            steps.push(blood.diag.NewStepRow { text: "mses test" })
         }
         .Workspace => {
-            steps.push(blood.diag.NewStepRow { text: "blood new app" })
+            steps.push(blood.diag.NewStepRow { text: "mses new app" })
             steps.push(blood.diag.NewStepRow { text: "# add \"app\" to members in workspace.blood", kind: .Comment })
             steps.push(blood.diag.NewStepRow { text: "blood check" })
             steps.push(blood.diag.NewStepRow { text: "blood test" })
@@ -278,17 +278,17 @@ priv fn new_format_next_steps(header: str, path: str, kind: NewKind, flavor: std
 /// OS-aware next-steps instructions rendered after `blood new` succeeds.
 pub fn new_next_steps(path: str, pkg: str, flavor: std.path.PathFlavor, exe_suffix: str) -> str {
     let _ = exe_suffix
-    new_format_next_steps("created Blood package '$pkg' in $path", path, .Bin, flavor)
+    new_format_next_steps("provisioned MSES-26 package '$pkg' in $path", path, .Bin, flavor)
 }
 
 /// OS-aware next-steps instructions rendered after `blood new --lib` succeeds.
 pub fn new_lib_next_steps(path: str, pkg: str, flavor: std.path.PathFlavor) -> str {
-    new_format_next_steps("created Blood library '$pkg' in $path", path, .Lib, flavor)
+    new_format_next_steps("provisioned MSES-26 library '$pkg' in $path", path, .Lib, flavor)
 }
 
 /// OS-aware next-steps instructions rendered after `blood new --workspace` succeeds.
 pub fn new_workspace_next_steps(path: str, flavor: std.path.PathFlavor) -> str {
-    new_format_next_steps("created Blood workspace in $path", path, .Workspace, flavor)
+    new_format_next_steps("provisioned MSES-26 workspace in $path", path, .Workspace, flavor)
 }
 
 /// Writes `content` to a brand-new file at `path` using `OpenHow.CreateNew` (refusing existing
@@ -886,21 +886,21 @@ priv fn new_prepare_target(flavor: std.path.PathFlavor, path: str, explicit_name
 
     let entries: Vec<(str, str)> = match kind {
         NewKind.Workspace => [
-            ("workspace.blood", new_workspace_blood()),
+            ("workspace.mse", new_workspace_blood()),
             (".gitignore", new_gitignore()),
             (".gitattributes", new_gitattributes()),
             ("AGENTS.md", new_workspace_agents_md()),
         ]
         NewKind.Bin => [
-            ("package.blood", new_package_blood(pkg)),
-            ("main.blood", new_main_blood(pkg)),
+            ("package.mse", new_package_blood(pkg)),
+            ("main.mse", new_main_blood(pkg)),
             (".gitignore", new_bin_gitignore(pkg)),
             (".gitattributes", new_gitattributes()),
             ("AGENTS.md", new_agents_md()),
         ]
         NewKind.Lib => [
-            ("package.blood", new_lib_package_blood(pkg)),
-            ("lib.blood", new_lib_blood(pkg)),
+            ("package.mse", new_lib_package_blood(pkg)),
+            ("lib.mse", new_lib_blood(pkg)),
             (".gitignore", new_gitignore()),
             (".gitattributes", new_gitattributes()),
             ("AGENTS.md", new_agents_md()),
@@ -1060,7 +1060,7 @@ priv fn new_error_parts(err: NewError, target_path: str, explicit_name: Option<s
             .ExplicitName => ("reserved_name", "package name segment '$segment' uses Windows reserved device name '$stem'; pick another package name")
             .DerivedName => ("reserved_name", "package name '$segment' uses Windows reserved device name '$stem'; pick another directory or pass --name PKG")
         }
-        NewError.BadPackageName { raw, why } => ("bad_package_name", "invalid Blood package name '$raw': $why (pass --name PKG to choose a valid identifier)")
+        NewError.BadPackageName { raw, why } => ("bad_package_name", "invalid MSES-26 package name '$raw': $why (pass --name PKG to choose a valid identifier)")
         NewError.AlreadyExists { path } => ("already_exists", "refusing to overwrite existing file '$path'; choose an empty directory or remove it first")
         NewError.NotADir { path } => ("not_a_dir", "target '$path' already exists and is not a directory")
         NewError.Io { path, kind } => ("io_error", "filesystem error for '$path': $kind")

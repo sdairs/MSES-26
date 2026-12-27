@@ -1,17 +1,21 @@
-/// Canonical Blood source-file extensions (`.blood` and the `U+1FA78` alias) and pure,
-/// allocation-free suffix helpers shared across compiler layers.
+/// Canonical MSES-26 source-file extensions (`.mse`, the briefcase `U+1F4BC` alias, and legacy
+/// `.blood` compatibility) and pure, allocation-free suffix helpers shared across compiler layers.
 namespace blood.host
 
-/// Primary Blood source-file extension (6 UTF-8 bytes, including the leading dot).
-pub const BLOOD_SOURCE_EXT: str = ".blood"
+/// Primary MSES-26 source-file extension (4 UTF-8 bytes, including the leading dot).
+pub const BLOOD_SOURCE_EXT: str = ".mse"
 
-/// Alias Blood source-file extension (`U+1FA78`, UTF-8 `F0 9F A9 B8`; 5 bytes including the dot).
-/// Manifests (`package.blood`, `workspace.blood`), release migrations, and the `.blood` directory
-/// remain strictly `.blood`-only.
-pub const BLOOD_SOURCE_EXT_ALIAS: str = ".\u{1FA78}"
+/// Corporate alias source-file extension (`U+1F4BC` briefcase, UTF-8 `F0 9F 92 BC`; 5 bytes
+/// including the dot). Manifests (`package.mse`, `workspace.mse`, `package.blood`,
+/// `workspace.blood`), release migrations, and the `.blood` directory do not use this alias.
+pub const BLOOD_SOURCE_EXT_ALIAS: str = ".\u{1F4BC}"
 
-/// All accepted Blood source-file extensions, primary first.
-pub const BLOOD_SOURCE_EXTS: [str; 2] = [BLOOD_SOURCE_EXT, BLOOD_SOURCE_EXT_ALIAS]
+/// Legacy upstream source-file extension kept silently accepted so the compiler self-hosts and
+/// consumes upstream packages without renaming 6,000+ files.
+pub const BLOOD_SOURCE_EXT_LEGACY: str = ".blood"
+
+/// All accepted source-file extensions, primary first.
+pub const BLOOD_SOURCE_EXTS: [str; 3] = [BLOOD_SOURCE_EXT, BLOOD_SOURCE_EXT_ALIAS, BLOOD_SOURCE_EXT_LEGACY]
 
 priv fn has_non_empty_leaf_stem(raw: [u8], ext_len: u64) -> bool {
     if raw.len() <= ext_len { return false }

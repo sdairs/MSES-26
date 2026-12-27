@@ -440,11 +440,13 @@ priv fn qv2_unlisted_member_message(
         return .None
     }
     let canon_dir = cli_disk_for_rel(root_key, canon_rel)
-    if !qv2_has_regular_manifest(disk, qv2_manifest_path(disk, canon_dir, "package.blood")) {
+    if !qv2_has_regular_manifest(disk, qv2_manifest_path(disk, canon_dir, "package.mse"))
+        && !qv2_has_regular_manifest(disk, qv2_manifest_path(disk, canon_dir, "package.blood")) {
         return .None
     }
     if ws_cache is .Unloaded {
-        let ws_path = qv2_manifest_path(disk, root_key, "workspace.blood")
+        let ws_mse = qv2_manifest_path(disk, root_key, "workspace.mse")
+        let ws_path = if qv2_has_regular_manifest(disk, ws_mse) { ws_mse } else { qv2_manifest_path(disk, root_key, "workspace.blood") }
         ws_cache = .Absent
         if qv2_has_regular_manifest(disk, ws_path)
             && (try blood.drive_core.pkg_read_workspace(mut disk, ws_path)) is .Ok(ws) {
@@ -457,15 +459,17 @@ priv fn qv2_unlisted_member_message(
     let owner_key = if disk.is_system() { checkout_dir_key(disk, owner) ?? owner } else { owner }
     if query_v2_same_root(disk, root_key, owner_key) { return .None }
     let has_own_ws = blood.drive_core.pkg_has_workspace_manifest(
+        mut disk, qv2_manifest_path(disk, canon_dir, "workspace.mse"),
+    ) || blood.drive_core.pkg_has_workspace_manifest(
         mut disk, qv2_manifest_path(disk, canon_dir, "workspace.blood"),
     )
     let shown = qv2_sanitize_ctrl(canon_rel)
     if !has_own_ws && query_v2_same_root(disk, canon_dir, owner_key) {
         let msg = "$shown is not a member of this workspace; "
-        msg.push("add it to `members` in workspace.blood, or run `blood check` inside $shown")
+        msg.push("add it to `members` in workspace.mse, or run `mses check` inside $shown")
         return .Some(msg)
     }
-    .Some("$shown is not a member of this workspace; run `blood check` inside $shown")
+    .Some("$shown is not a member of this workspace; run `mses check` inside $shown")
 }
 
 fn qv2_host_roots(mut disk: blood.drive_core.Disk, root: str, mut owner: blood.store_v2.Session, mut request: blood.query.QueryRequest, cmd: Command, decls: Vec<V2Decl>, shape: V2BuildShape, purpose: blood.drive_core.LoadPurpose) -> Vec<V2Root> needs { std.os.Libc, std.sys.Fs } fails { HostRefusal } {

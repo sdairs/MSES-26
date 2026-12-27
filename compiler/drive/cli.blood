@@ -801,9 +801,9 @@ priv fn render_version(identity: Option<blood.emit.BinaryIdentity>, fmt: blood.d
     }
     let detail = if compiler_short.len() > 0 { "$compiler_short, $vintage_short" } else { vintage_short }
     let doc: Option<blood.diag.HumanDoc> = if fmt is .Tty {
-        .Some(.Version { version: blood.BLOOD_VERSION, compiler: compiler_short, store: store_short, host: blood.drive_core.host_target_triple() })
+        .Some(.Version { version: "MSES-26 (${blood.BLOOD_VERSION})", compiler: compiler_short, store: store_short, host: blood.drive_core.host_target_triple() })
     } else { .None }
-    blood.diag.Rendered { text: "$DRIVE_CLI_NAME ${blood.BLOOD_VERSION} ($detail)\n", code: 0, doc }
+    blood.diag.Rendered { text: "MSES-26 ($DRIVE_CLI_NAME) ${blood.BLOOD_VERSION} ($detail)\n", code: 0, doc }
 }
 
 /// Placeholder image digest recorded when an invocation resolves no compiler identity.
